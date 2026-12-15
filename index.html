@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Копилка">
+<meta name="theme-color" content="#FAFAF8">
+<title>Копилка рилсов</title>
+<meta name="claude:search" content="Рабочее приложение блогера: копилка вирусных рилсов на русском. Главный экран - карта блога: пять тематик контента с долями факта против цели, полосы прогресса, счётчики найдено-готово-выложено. Вкладка вирусных роликов с фильтрами по тематикам, просмотрами, лайками и ссылкой на оригинал. Вкладка очереди съёмки со статусами. Похоже на мобильный контент-планер или дашборд редакции.">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+:root{
+  --bg:#FAFAF8; --card:#FFFFFF; --line:#E5E2DC; --ink:#111111; --mute:#6B6760;
+  --yellow:#FCE96A; --chip:#F1EFE9;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
+body{
+  font:400 17px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(40px + env(safe-area-inset-bottom)) env(safe-area-inset-left);
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:620px;margin:0 auto;padding:0 12px}
+
+/* ---------- вкладки ---------- */
+.tabs{position:sticky;top:0;z-index:20;background:var(--bg);padding:8px 0 8px;border-bottom:1px solid var(--line)}
+.tabs .row{display:flex;gap:6px;background:var(--chip);border-radius:999px;padding:4px}
+.tab{flex:1;border:0;background:transparent;font:600 16px/1 inherit;color:var(--mute);
+     padding:11px 6px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.tab .n{font-size:13px;opacity:.75;margin-left:4px}
+.tab[aria-selected="true"]{background:var(--ink);color:#fff}
+.tab[aria-selected="true"] .n{opacity:.85}
+
+h2{font:700 21px/1.2 inherit;margin:16px 0 8px}
+.sub{color:var(--mute);font-size:14px;margin:0 0 10px}
+
+/* ---------- карта блога ---------- */
+.map{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px 6px;margin-top:12px}
+.map .head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.map .head b{font:700 19px/1 inherit}
+.seg{display:flex;background:var(--chip);border-radius:999px;padding:3px}
+.seg button{border:0;background:transparent;font:600 12.5px/1 inherit;color:var(--mute);
+            padding:7px 8px;border-radius:999px;cursor:pointer;flex:1 1 auto}
+.seg button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+
+.trow{padding:9px 0;border-top:1px solid #F0EEE9}
+.trow:first-of-type{border-top:0}
+.trow .l1{display:flex;align-items:baseline;gap:8px}
+.dot{width:10px;height:10px;border-radius:50%;flex:0 0 auto;transform:translateY(-1px)}
+.tname{font:700 17px/1.2 inherit;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tfact{font:700 17px/1 inherit;flex:0 0 auto}
+.tgoal{font:400 14px/1 inherit;color:var(--mute);flex:0 0 auto}
+.bar{position:relative;height:10px;border-radius:5px;background:#EDEBE5;margin:7px 0 5px;overflow:visible}
+.fill{position:absolute;left:0;top:0;bottom:0;border-radius:5px}
+.mark{position:absolute;top:-3px;width:4px;height:16px;border-radius:2px;background:#fff;
+      box-shadow:0 0 0 1.5px rgba(0,0,0,.45);transform:translateX(-2px)}
+.cnt{font-size:13.5px;color:var(--mute)}
+
+/* ---------- карточки ---------- */
+.card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 13px;margin-bottom:9px}
+.meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px;padding-right:26px}
+.pill{display:inline-flex;align-items:center;gap:6px;background:var(--chip);color:var(--ink);
+      border-radius:999px;padding:5px 10px;font:600 13px/1 inherit}
+.pill.top{background:var(--yellow)}
+.pill.must{background:#179C5B;color:#fff}
+.pill.st{background:#E7EFFA;color:#14457F}
+.pill.ghost{background:transparent;border:1px solid var(--line);color:var(--mute)}
+.pill.ok{background:#179C5B;color:#fff}
+.pill.wait{background:transparent;border:1px solid var(--line);color:var(--mute)}
+.title{font:700 18.5px/1.28 inherit;margin:2px 0 7px}
+.nums{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}
+.num{background:var(--chip);border-radius:8px;padding:5px 9px;font:600 14px/1 inherit;white-space:nowrap}
+.num.v{background:var(--yellow)}
+.num s{text-decoration:none;font-weight:400;color:var(--mute)}
+.exp{border-top:1px solid #F0EEE9;margin-top:9px;padding-top:9px;font-size:16px}
+.exp p{margin:0 0 8px}
+.exp .k{color:var(--mute);font-size:13.5px;display:block;margin-bottom:1px}
+.row2{display:flex;gap:8px;margin-top:10px}
+.btn{flex:1;border:0;border-radius:11px;padding:13px 10px;font:700 16px/1 inherit;cursor:pointer;
+     text-align:center;text-decoration:none;display:block}
+.btn.dark{background:var(--ink);color:#fff}
+.btn.light{background:var(--chip);color:var(--ink)}
+.caret{position:absolute;right:11px;top:11px;color:var(--mute);font-size:17px;line-height:1;font-weight:700}
+
+/* ---------- фильтры ---------- */
+.filters{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;-webkit-overflow-scrolling:touch}
+.filters::-webkit-scrollbar{display:none}
+.f{border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 13px;
+   font:600 14.5px/1 inherit;white-space:nowrap;cursor:pointer;color:var(--ink)}
+.f[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+.empty{color:var(--mute);padding:18px 2px;font-size:16px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);
+  background:var(--ink);color:#fff;padding:13px 18px;border-radius:12px;font:600 15px/1.3 inherit;
+  opacity:0;pointer-events:none;transition:.22s;z-index:50;max-width:92vw;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.archToggle{display:block;width:100%;text-align:left;border:0;background:transparent;color:var(--mute);
+  font:600 14.5px/1 inherit;padding:10px 2px;cursor:pointer}
+.origToggle{display:inline-block;border:0;background:transparent;color:var(--mute);
+  font:600 14.5px/1 inherit;padding:6px 0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.origBox{display:none;background:var(--chip);border-radius:10px;padding:10px 11px;margin:2px 0 8px;font-size:15.5px;white-space:pre-wrap}
+.origBox.on{display:block}
+.rejectLink{display:block;width:100%;text-align:center;border:0;background:transparent;color:var(--mute);
+  font:600 13px/1 inherit;padding:10px 0 2px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="tabs"><div class="row" role="tablist">
+    <button class="tab" role="tab" data-tab="main" aria-selected="true">Главная</button>
+    <button class="tab" role="tab" data-tab="viral" aria-selected="false">Вирусные<span class="n" id="nViral"></span></button>
+    <button class="tab" role="tab" data-tab="scripts" aria-selected="false">Очередь<span class="n" id="nScr"></span></button>
+  </div></div>
+
+  <!-- ГЛАВНАЯ -->
+  <section id="main">
+    <div class="map">
+      <div class="head">
+        <b>Карта блога</b>
+        <div class="seg">
+          <button data-mode="found" aria-pressed="true">Найдено</button>
+          <button data-mode="posted" aria-pressed="false">Выложено</button>
+          <button data-mode="result" aria-pressed="false">Результат</button>
+        </div>
+      </div>
+      <div id="mapRows"></div>
+    </div>
+    <h2>Снять первым <span id="firstTotal" style="color:var(--mute);font-weight:600"></span></h2>
+    <div id="firstCards"></div>
+  </section>
+
+  <!-- ВИРУСНЫЕ -->
+  <section id="viral" hidden>
+    <h2>Вирусные рилсы <span id="vTotal" style="color:var(--mute);font-weight:600"></span></h2>
+    <div class="filters" id="vFilters"></div>
+    <div id="vList"></div>
+  </section>
+
+  <!-- ОЧЕРЕДЬ -->
+  <section id="scripts" hidden>
+    <h2>Очередь съёмки <span id="sTotal" style="color:var(--mute);font-weight:600"></span></h2>
+    <div class="filters" id="sFilters"></div>
+    <div id="sList"></div>
+    <button class="archToggle" id="archToggle" hidden></button>
+    <div id="archList" hidden></div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="data.js"></script>
+<script>
+(function(){
+"use strict";
+var D = window.KOPILKA || {themes:[],videos:[],scripts:[],stats:{}};
+var TH = {}; D.themes.forEach(function(t){ TH[t.id]=t; });
+
+/* ---------- состояние цикла: видео - сценарий - снято ----------
+   req[videoId]=true   - по этому ролику уже запросил сценарий у Muse
+   shot[scriptId]=true - сценарий сняли, карточка уходит в архив
+   Хранится в localStorage этого телефона. Когда приложение переедет
+   в Muse, эти два поля (vstatus у видео, status у сценария) должны
+   стать настоящими полями в его базе - тогда это будет общим для
+   всех устройств, а не только для этого браузера. */
+var LS_KEY="kopilka_v1";
+var state=(function(){
+  try{ var s=JSON.parse(localStorage.getItem(LS_KEY)); return s&&typeof s==="object" ? s : {req:{},shot:{},rejected:{},rejectedVideos:{}}; }
+  catch(e){ return {req:{},shot:{},rejected:{},rejectedVideos:{}}; }
+})();
+if(!state.req) state.req={};
+if(!state.shot) state.shot={};
+if(!state.rejected) state.rejected={};
+if(!state.rejectedVideos) state.rejectedVideos={};
+
+/* ---------- синхронизация между устройствами ----------
+   localStorage живёт только в этом браузере. Если на странице
+   доступна база (claude.use("db")), состояние дублируется туда -
+   тогда телефон и компьютер видят одни и те же отметки. Если базы
+   нет (не вошёл, или артефакт её не поддерживает) - работаем как
+   раньше, только в этом браузере, без ошибок. */
+var db=null, dbReady=false;
+var DB_PATH="state/main";
+function applyRemoteState(data){
+  state.req = data.req || {};
+  state.shot = data.shot || {};
+  state.rejected = data.rejected || {};
+  state.rejectedVideos = data.rejectedVideos || {};
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){}
+  drawMap(); drawFirst();
+  if(window.sPick) window.sPick(sFilter);
+  if(window.vPick) window.vPick(vFilter);
+}
+function initDb(){
+  if(!window.claude || !window.claude.use) return;
+  var timer=setTimeout(function(){}, 10000);
+  window.claude.use("db").then(function(d){
+    clearTimeout(timer);
+    if(!d) return;
+    db=d; dbReady=true;
+    db.doc(DB_PATH).onSnapshot(function(snap){
+      if(snap && snap.exists) applyRemoteState(snap.data());
+    });
+  }).catch(function(){ clearTimeout(timer); });
+}
+function saveState(){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){}
+  if(dbReady && db){
+    try{ db.doc(DB_PATH).set({req:state.req, shot:state.shot, rejected:state.rejected, rejectedVideos:state.rejectedVideos}); }catch(e){}
+  }
+}
+
+function activeVideos(){ return D.videos.filter(function(v){ return !state.rejectedVideos[v.id]; }); }
+function foundCount(th){
+  return activeVideos().filter(function(v){ return v.th===th; }).length;
+}
+function readyCount(th){
+  return D.scripts.filter(function(s){ return s.th===th && !state.shot[s.id] && !state.rejected[s.id]; }).length;
+}
+function postedCount(th){
+  var base=(D.stats[th]||{}).posted||0;
+  var extra=D.scripts.filter(function(s){ return s.th===th && state.shot[s.id]; }).length;
+  return base+extra;
+}
+function themeGap(t){
+  var totalPosted=0; D.themes.forEach(function(x){ totalPosted+=postedCount(x.id); });
+  var pct= totalPosted ? postedCount(t.id)*100/totalPosted : 0;
+  return t.goal-pct;
+}
+/* Результат - честно только по тем сценариям, где есть реальные
+   замеры после публикации (rv/leads). Пока таких нет ни у одного -
+   Muse начнёт их присылать через 7 дней после первых публикаций
+   по новой карте. Выдумывать тут нечего, это и есть вся логика. */
+function themeResult(t){
+  var items=D.scripts.filter(function(s){ return s.th===t.id && s.rv!=null; });
+  if(!items.length) return null;
+  var views=0, leadsSum=0, leadsN=0;
+  items.forEach(function(s){
+    views+=s.rv;
+    if(s.leads!=null){ leadsSum+=s.leads; leadsN++; }
+  });
+  return { n:items.length, avgViews:Math.round(views/items.length),
+           avgLeads: leadsN ? Math.round(leadsSum/leadsN*10)/10 : null };
+}
+
+function num(n){
+  if(n===null||n===undefined) return null;
+  if(n>=1000000){ var m=n/1000000; return (m>=10?Math.round(m):m.toFixed(1).replace(".",",").replace(",0",""))+" млн"; }
+  if(n>=1000){ return Math.round(n/1000)+" тыс."; }
+  return String(n);
+}
+function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+function toast(t){
+  var el=document.getElementById("toast"); el.textContent=t; el.classList.add("on");
+  clearTimeout(el._t); el._t=setTimeout(function(){ el.classList.remove("on"); },2300);
+}
+
+/* ---------- карта блога ---------- */
+var mode="found";
+function drawMap(){
+  if(mode==="result"){ drawMapResult(); return; }
+  var total=0;
+  D.themes.forEach(function(t){ total += mode==="found" ? foundCount(t.id) : postedCount(t.id); });
+  var html="";
+  D.themes.forEach(function(t){
+    var found=foundCount(t.id), ready=readyCount(t.id), posted=postedCount(t.id);
+    var val = mode==="found" ? found : posted;
+    var pct = total ? Math.round(val*100/total) : null;
+    var factTxt = pct===null ? "нет данных" : pct+"%";
+    html+='<div class="trow">'
+      +'<div class="l1"><span class="dot" style="background:'+t.color+'"></span>'
+      +'<span class="tname">'+esc(t.name)+'</span>'
+      +'<span class="tfact">'+factTxt+'</span>'
+      +'<span class="tgoal">цель '+t.goal+'%</span></div>'
+      +'<div class="bar"><div class="fill" style="width:'+(pct||0)+'%;background:'+t.color+'"></div>'
+      +'<div class="mark" style="left:'+t.goal+'%"></div></div>'
+      +'<div class="cnt">найдено '+found+' · готово '+ready+' · выложено '+posted+'</div>'
+      +'</div>';
+  });
+  if(mode==="posted" && !total){
+    html+='<div class="cnt" style="padding:8px 0 10px">Опубликованных роликов по новой стратегии пока нет - проценты появятся после первых публикаций.</div>';
+  }
+  document.getElementById("mapRows").innerHTML=html;
+}
+function drawMapResult(){
+  var results={}, maxViews=0, any=false;
+  D.themes.forEach(function(t){
+    var r=themeResult(t); results[t.id]=r;
+    if(r){ any=true; if(r.avgViews>maxViews) maxViews=r.avgViews; }
+  });
+  var html="";
+  D.themes.forEach(function(t){
+    var r=results[t.id];
+    var pct = r && maxViews ? Math.round(r.avgViews*100/maxViews) : 0;
+    var factTxt = r ? "ø "+num(r.avgViews) : "нет данных";
+    html+='<div class="trow">'
+      +'<div class="l1"><span class="dot" style="background:'+t.color+'"></span>'
+      +'<span class="tname">'+esc(t.name)+'</span>'
+      +'<span class="tfact">'+factTxt+'</span></div>'
+      +'<div class="bar"><div class="fill" style="width:'+pct+'%;background:'+t.color+'"></div></div>'
+      +'<div class="cnt">'+(r
+          ? r.n+' ролик(ов) с результатом'+(r.avgLeads!=null?' · в среднем '+r.avgLeads+' заявок':' · заявок пока нет')
+          : 'появится через 7 дней после публикации')
+      +'</div></div>';
+  });
+  if(!any){
+    html+='<div class="cnt" style="padding:8px 0 10px">Результатов пока нет ни у одной темы - они появляются через 7 дней после публикации рилса по новой карте.</div>';
+  }
+  document.getElementById("mapRows").innerHTML=html;
+}
+document.querySelectorAll(".seg button").forEach(function(b){
+  b.addEventListener("click",function(){
+    mode=b.dataset.mode;
+    document.querySelectorAll(".seg button").forEach(function(x){
+      x.setAttribute("aria-pressed", String(x===b)); });
+    drawMap();
+  });
+});
+
+/* ---------- запрос сценария ----------
+   Нажал "Написать сценарий" -> запрос ушёл Muse, ролик помечен
+   "ждёт сценарий", чтобы не запросить дважды. Дальше в реальной
+   системе Muse сам пишет сценарий в чате контент, вплетая историю
+   из дневника, и после твоего "да, окей" кладёт его в очередь. */
+function requestScript(v){
+  var txt="Напиши сценарий по вирусному рилсу.\n"
+    +"Оригинал: "+v.url+"\n"
+    +"Автор: "+v.author+" ("+v.fol+" подписчиков)\n"
+    +"Хук оригинала: "+v.hook+"\n"
+    + (v.text
+        ? "Текст оригинала дословно (пиши строго по нему, не по памяти):\n\""+v.text+"\"\n"
+        : "Текст оригинала не сохранён - пересмотри ролик по ссылке перед тем, как писать, не пиши по памяти.\n")
+    +"Тематика: "+TH[v.th].name+"\n"
+    + (v.fmt ? "Формат оригинала: "+v.fmt+"\n" : "")
+    + (v.purpose ? "Цель ролика: "+v.purpose+" - пиши и выбирай призыв под эту цель.\n" : "")
+    +"Правила: разговорный рилс, живая речь, ядро чужое - история и голос мои.";
+  var ok=function(){
+    state.req[v.id]=true; saveState();
+    toast("Запрос скопирован - вставь его в чат Muse. Ролик помечен « ждёт сценарий »");
+    drawViral();
+  };
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(ok,fallback);
+    } else { fallback(); }
+  }catch(e){ fallback(); }
+  function fallback(){
+    try{
+      var ta=document.createElement("textarea");
+      ta.value=txt; ta.style.position="fixed"; ta.style.opacity="0";
+      document.body.appendChild(ta); ta.select(); document.execCommand("copy");
+      document.body.removeChild(ta); ok();
+    }catch(e2){ toast("Не удалось скопировать - открой оригинал и попроси сценарий вручную"); }
+  }
+}
+
+/* ---------- вирусные ---------- */
+var vFilter="all";
+function viralCard(v){
+  var t=TH[v.th];
+  var m='<div class="meta">'
+    +'<span class="pill"><span class="dot" style="background:'+t.color+'"></span>'+esc(t.name)+'</span>';
+  if(v.top) m+='<span class="pill top">ТОП</span>';
+  if(v.ms)  m+='<span class="pill must">СНИМАТЬ ОБЯЗАТЕЛЬНО</span>';
+  if(state.req[v.id]) m+='<span class="pill wait">ждёт сценарий</span>';
+  m+='<span class="caret">&#9662;</span></div>';
+
+  var nums='<div class="nums"><span class="num v">'+num(v.views)+' просмотров</span>';
+  if(v.likes) nums+='<span class="num">'+num(v.likes)+' <s>лайков</s></span>';
+  if(v.com)   nums+='<span class="num">'+num(v.com)+' <s>комм.</s></span>';
+  if(v.vc)    nums+='<span class="num">x'+(v.vc>=10?Math.round(v.vc):v.vc.toFixed(1).replace(".",","))+' <s>к подписчикам</s></span>';
+  nums+='</div>';
+
+  var core = v.core ? '<p><span class="k">Ядро</span>'+esc(v.core)+'</p>'
+                    : '<p><span class="k">Ядро</span><span style="color:var(--mute)">не заполнено - попроси у Muse</span></p>';
+  var purpose = v.purpose ? '<p><span class="k">Цель ролика</span>'+esc(v.purpose)+'</p>'
+                    : '<p><span class="k">Цель ролика</span><span style="color:var(--mute)">не указано - попроси у Muse: подписки, доверие, охват и пересылки, экспертность или заявки</span></p>';
+  var origBtn = v.text
+    ? '<button class="origToggle" data-origtoggle="'+v.id+'">Текст оригинала &#9662;</button>'
+      +'<div class="origBox" id="orig'+v.id+'">'+esc(v.text)+'</div>'
+    : '';
+  var exp='<div class="exp" hidden>'
+    +'<p><span class="k">Почему залетел</span>'+esc(v.why)+'</p>'
+    + core
+    + purpose
+    +'<p><span class="k">Найден</span>'+esc(v.date)
+      +(v.meas?' · замер '+esc(v.meas):' · дата замера не указана')+'</p>'
+    + origBtn
+    +'<div class="row2">'
+      +'<a class="btn light" href="'+esc(v.url)+'" target="_blank" rel="noopener">Открыть оригинал</a>'
+      + (state.req[v.id]
+          ? '<button class="btn light" disabled style="opacity:.55">Сценарий у Muse</button>'
+          : '<button class="btn dark" data-req="'+v.id+'">Написать сценарий</button>')
+    +'</div>'
+    +'<button class="rejectLink" data-reject-video="'+v.id+'">Не подходит - убрать из вирусных</button>'
+    +'</div>';
+
+  return '<div class="card" data-card="'+v.id+'">'+m
+    +'<div class="title">'+esc(v.hook)+'</div>'+nums+exp+'</div>';
+}
+function drawViral(){
+  var active=activeVideos();
+  document.getElementById("nViral").textContent=active.length;
+  document.getElementById("vTotal").textContent=active.length;
+  var list = active.filter(function(v){ return vFilter==="all"||v.th===vFilter; });
+  document.getElementById("vList").innerHTML =
+    list.length ? list.map(viralCard).join("") : '<div class="empty">В этой тематике пока ничего не найдено.</div>';
+}
+function drawFilters(el, counts, cur, onPick, total){
+  if(total==null) total=D.videos.length;
+  var html='<button class="f" data-f="all" aria-pressed="'+(cur==="all")+'">Все '+total+'</button>';
+  D.themes.forEach(function(t){
+    var c=counts[t.id]||0;
+    html+='<button class="f" data-f="'+t.id+'" aria-pressed="'+(cur===t.id)+'">'+esc(t.name)+' '+c+'</button>';
+  });
+  el.innerHTML=html;
+  el.querySelectorAll(".f").forEach(function(b){
+    b.addEventListener("click",function(){ onPick(b.dataset.f); });
+  });
+}
+
+/* ---------- очередь ----------
+   Сценарий появляется здесь, когда Muse дописал его и ты сказал
+   "да, окей" в чате контент. Статус "На очереди" значит - готов,
+   можно снимать. Снял - нажал "Снято": карточка уходит в архив
+   (вкладка не засоряется), а "выложено" на карте блога растёт. */
+var sFilter="all";
+var shotTotal=0; D.themes.forEach(function(){});
+function scriptCard(s, archived){
+  var t=TH[s.th];
+  var m='<div class="meta">'
+    +'<span class="pill"><span class="dot" style="background:'+t.color+'"></span>'+esc(t.name)+'</span>'
+    +(archived ? '<span class="pill ok">снято</span>' : '<span class="pill st">на очереди</span>');
+  m+='<span class="caret">&#9662;</span></div>';
+
+  var inner="";
+  if(s.hooks.length){
+    inner+='<p><span class="k">Хуки - выбери один</span>'
+      + s.hooks.map(function(h,i){ return (i+1)+'. '+esc(h); }).join("<br>") + '</p>';
+  }
+  if(s.body) inner+='<p><span class="k">Сценарий</span>'+esc(s.body)+'</p>';
+  if(s.cta)  inner+='<p><span class="k">Призыв</span>'+esc(s.cta)+'</p>';
+  if(s.shoot)inner+='<p><span class="k">Съёмка</span>'+esc(s.shoot)+'</p>';
+  var res = s.rv ? ('просмотры '+num(s.rv)+' · подписки '+(s.rs!=null?num(s.rs):'нет данных'))
+                 : 'нет данных - появится через 7 дней после публикации';
+  inner+='<p><span class="k">Результат</span>'+esc(res)+'</p>';
+  if(!archived){
+    inner+='<div class="row2"><button class="btn dark" data-shot="'+s.id+'">Снято</button>'
+      +'<button class="btn light" data-reject="'+s.id+'">Не подходит</button></div>';
+  }
+
+  return '<div class="card" data-card="s'+s.id+'">'+m
+    +'<div class="title">'+esc(s.title)+'</div>'
+    +'<div class="exp" hidden>'+inner+'</div></div>';
+}
+function activeScripts(){ return D.scripts.filter(function(s){ return !state.shot[s.id] && !state.rejected[s.id]; }); }
+function shotScripts(){ return D.scripts.filter(function(s){ return state.shot[s.id]; }); }
+function drawScripts(){
+  var activeN=activeScripts().length;
+  document.getElementById("nScr").textContent=activeN;
+  document.getElementById("sTotal").textContent=activeN;
+  var list=activeScripts().filter(function(s){ return sFilter==="all"||s.th===sFilter; });
+  document.getElementById("sList").innerHTML =
+    list.length ? list.map(function(s){return scriptCard(s,false);}).join("")
+                : '<div class="empty">В этой тематике очередь пуста.</div>';
+  var shot=shotScripts();
+  var at=document.getElementById("archToggle"), al=document.getElementById("archList");
+  if(shot.length){
+    at.hidden=false;
+    at.textContent=(at.dataset.open==="1" ? "Скрыть снятое" : "Показать снятое")+" ("+shot.length+")";
+    al.innerHTML=shot.map(function(s){return scriptCard(s,true);}).join("");
+  } else { at.hidden=true; al.hidden=true; }
+}
+
+/* ---------- снять первым: весь живой список очереди,
+   отсортированный по тому, какая тематика сильнее всего
+   отстаёт от цели по "выложено". Ролик-переход всегда сверху. */
+function drawFirst(){
+  var list=activeScripts().slice().sort(function(a,b){
+    if(!!a.transition!==!!b.transition) return a.transition ? -1 : 1;
+    var ga=themeGap(TH[a.th]), gb=themeGap(TH[b.th]);
+    return gb-ga;
+  });
+  document.getElementById("firstTotal").textContent=list.length;
+  document.getElementById("firstCards").innerHTML =
+    list.length ? list.map(function(s){return scriptCard(s,false);}).join("")
+                : '<div class="empty">Очередь пуста - попроси у Muse новые сценарии.</div>';
+}
+
+/* ---------- раскрытие карточек ---------- */
+document.addEventListener("click",function(e){
+  var req=e.target.closest("[data-req]");
+  if(req){ e.stopPropagation();
+    var v=D.videos.filter(function(x){ return String(x.id)===req.dataset.req; })[0];
+    if(v) requestScript(v); return; }
+  var shot=e.target.closest("[data-shot]");
+  if(shot){ e.stopPropagation();
+    var sid=shot.dataset.shot;
+    state.shot[sid]=true; saveState();
+    toast("Отмечено как снято - перенесено в архив");
+    if(window.sPick) window.sPick(sFilter); else drawScripts();
+    drawMap(); drawFirst(); return; }
+  var rej=e.target.closest("[data-reject]");
+  if(rej){ e.stopPropagation();
+    var rid=rej.dataset.reject;
+    state.rejected[rid]=true; saveState();
+    toast("Сценарий убран из очереди как неподходящий");
+    if(window.sPick) window.sPick(sFilter); else drawScripts();
+    drawMap(); drawFirst(); return; }
+  var rejv=e.target.closest("[data-reject-video]");
+  if(rejv){ e.stopPropagation();
+    var vid=rejv.dataset.rejectVideo;
+    state.rejectedVideos[vid]=true; saveState();
+    toast("Ролик убран из вирусных как неподходящий");
+    if(window.vPick) window.vPick(vFilter); else drawViral();
+    drawMap(); return; }
+  var arch=e.target.closest("#archToggle");
+  if(arch){ e.stopPropagation();
+    var al=document.getElementById("archList");
+    var open=arch.dataset.open==="1";
+    arch.dataset.open=open?"0":"1";
+    al.hidden=open;
+    arch.textContent=(open?"Показать снятое":"Скрыть снятое")+" ("+shotScripts().length+")";
+    return; }
+  var ot=e.target.closest("[data-origtoggle]");
+  if(ot){ e.stopPropagation();
+    var box=document.getElementById("orig"+ot.dataset.origtoggle);
+    var on=box.classList.toggle("on");
+    ot.innerHTML="Текст оригинала "+(on?"&#9652;":"&#9662;");
+    return; }
+  if(e.target.closest("a")) return;
+  var card=e.target.closest(".card");
+  if(!card) return;
+  var exp=card.querySelector(".exp"), c=card.querySelector(".caret");
+  if(!exp) return;
+  var open=exp.hasAttribute("hidden");
+  if(open){ exp.removeAttribute("hidden"); } else { exp.setAttribute("hidden",""); }
+  if(c) c.innerHTML = open ? "&#9652;" : "&#9662;";
+});
+
+/* ---------- вкладки ---------- */
+document.querySelectorAll(".tab").forEach(function(b){
+  b.addEventListener("click",function(){
+    document.querySelectorAll(".tab").forEach(function(x){
+      x.setAttribute("aria-selected", String(x===b)); });
+    ["main","viral","scripts"].forEach(function(id){
+      var el=document.getElementById(id);
+      if(id===b.dataset.tab) el.removeAttribute("hidden"); else el.setAttribute("hidden","");
+    });
+    window.scrollTo(0,0);
+  });
+});
+
+/* ---------- старт ---------- */
+(function init(){
+  drawMap();
+  drawFirst();
+
+  var vEl=document.getElementById("vFilters");
+  function vPick(f){
+    vFilter=f;
+    var active=activeVideos();
+    var vc={}; active.forEach(function(v){ vc[v.th]=(vc[v.th]||0)+1; });
+    drawFilters(vEl, vc, vFilter, vPick, active.length);
+    drawViral();
+  }
+  window.vPick=vPick;
+  vPick("all");
+
+  var sEl=document.getElementById("sFilters");
+  function sPick(f){
+    sFilter=f;
+    var active=activeScripts();
+    var sc={}; active.forEach(function(s){ sc[s.th]=(sc[s.th]||0)+1; });
+    var html='<button class="f" data-f="all" aria-pressed="'+(sFilter==="all")+'">Все '+active.length+'</button>';
+    D.themes.forEach(function(t){
+      html+='<button class="f" data-f="'+t.id+'" aria-pressed="'+(sFilter===t.id)+'">'+esc(t.name)+' '+(sc[t.id]||0)+'</button>';
+    });
+    sEl.innerHTML=html;
+    sEl.querySelectorAll(".f").forEach(function(b){
+      b.addEventListener("click",function(){ sPick(b.dataset.f); });
+    });
+    drawScripts();
+  }
+  window.sPick=sPick;
+  sPick("all");
+
+  initDb();
+})();
+})();
+</script>
+</body>
+</html>
